@@ -442,6 +442,20 @@ class TestDropInModules(unittest.TestCase):
         self.assertRaises(bv.ValidationError,
                           lambda: json_decode(bv.Void(), json.dumps(12345), strict=True))
 
+    def test_json_decoder_validates_top_level_containers(self):
+        int_list = bv.List(bv.Int32(), max_items=2)
+        cases = [
+            (bv.Nullable(bv.String(max_length=3)), 'toolong'),
+            (bv.Nullable(bv.Int32()), 'abc'),
+            (int_list, ['a']),
+            (int_list, [1, 2, 3]),
+            (bv.Map(bv.String(), bv.Int32()), {'k': 'v'}),
+            (bv.List(bv.Nullable(bv.String(max_length=3))), ['toolong']),
+        ]
+        for data_type, obj in cases:
+            self.assertRaises(bv.ValidationError, json_decode, data_type, json.dumps(obj))
+        self.assertEqual(json_decode(int_list, json.dumps([1, 2])), [1, 2])
+
     def test_json_decoder_struct(self):
         class S:
             _all_field_names_ = {'f', 'g'}
